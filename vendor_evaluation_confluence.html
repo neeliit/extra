@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vendor Evaluation Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:   #0F2440;
+    --blue:   #1B5FBF;
+    --blue2:  #2D7DD2;
+    --teal:   #0E9B72;
+    --amber:  #C9720F;
+    --rose:   #C23B5A;
+    --purple: #6B40C4;
+    --bg:     #F4F6FA;
+    --card:   #FFFFFF;
+    --border: #DDE3EE;
+    --text:   #0F2440;
+    --muted:  #6B7A99;
+    --va: #1B5FBF;
+    --vb: #0E9B72;
+    --vc: #C9720F;
+    --vd: #C23B5A;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 32px 24px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  .page-header {
+    background: var(--navy);
+    border-radius: 14px;
+    padding: 28px 32px;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .page-header h1 {
+    font-size: 22px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: -0.3px;
+  }
+  .page-header p  { font-size: 13px; color: #8DA4C8; margin-top: 4px; }
+  .header-badge {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px;
+    padding: 8px 16px;
+    color: #C8D8F0;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── KPI cards ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .kpi-label { font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+  .kpi-value { font-size: 28px; font-weight: 600; color: var(--navy); line-height: 1; }
+  .kpi-sub   { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .kpi.accent { border-left: 3px solid var(--blue); }
+  .kpi.green  { border-left: 3px solid var(--teal); }
+  .kpi.amber  { border-left: 3px solid var(--amber); }
+  .kpi.rose   { border-left: 3px solid var(--rose); }
+
+  /* ── Section label ── */
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    padding-left: 2px;
+  }
+
+  /* ── Charts grid ── */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+  @media (max-width: 700px) { .charts-grid { grid-template-columns: 1fr; } }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 22px 18px;
+  }
+  .chart-card.wide {
+    grid-column: 1 / -1;
+  }
+  .chart-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+    margin-bottom: 4px;
+  }
+  .chart-subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+  /* ── Progress bars ── */
+  .progress-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 28px;
+  }
+  .prog-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .prog-row:last-child { margin-bottom: 0; }
+  .prog-name { font-size: 13px; font-weight: 500; min-width: 80px; color: var(--navy); }
+  .prog-track { flex: 1; height: 10px; background: #EDF0F7; border-radius: 99px; overflow: hidden; }
+  .prog-fill  { height: 100%; border-radius: 99px; transition: width .6s ease; }
+  .prog-pct  { font-size: 12px; font-weight: 600; min-width: 36px; text-align: right; font-family: 'DM Mono', monospace; }
+
+  /* ── Table ── */
+  .table-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .table-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .table-toolbar strong { font-size: 13px; font-weight: 600; }
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  select {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--muted);
+    padding: 10px 16px;
+    text-align: left;
+    background: #F8FAFD;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 11px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid #F0F3FA;
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #F8FAFD; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .b-done    { background: #DCF5EC; color: #0A6644; }
+  .b-inprog  { background: #DCEEFF; color: #0A3E7A; }
+  .b-todo    { background: #F0F2F7; color: #5A6480; }
+  .b-overdue { background: #FDDCDC; color: #7A1020; }
+
+  .vendor-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .vp-a { background: #DDEAFF; color: #1B5FBF; }
+  .vp-b { background: #DCFAEF; color: #0A6644; }
+  .vp-c { background: #FEF0DC; color: #7A4A00; }
+  .vp-d { background: #FDDCDC; color: #7A1020; }
+
+  #no-results { display: none; padding: 32px; text-align: center; color: var(--muted); font-size: 13px; }
+
+  .footer {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div>
+    <h1>Vendor Evaluation Dashboard</h1>
+    <p>Software platform assessment · Project Management Office</p>
+  </div>
+  <div class="header-badge">Last updated: 17/05/2026</div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid">
+  <div class="kpi accent">
+    <div class="kpi-label">Total Tasks</div>
+    <div class="kpi-value" id="kpi-total">16</div>
+    <div class="kpi-sub">across 4 vendors</div>
+  </div>
+  <div class="kpi green">
+    <div class="kpi-label">Completed</div>
+    <div class="kpi-value" id="kpi-done" style="color:var(--teal)">6</div>
+    <div class="kpi-sub">tasks done</div>
+  </div>
+  <div class="kpi accent">
+    <div class="kpi-label">In Progress</div>
+    <div class="kpi-value" id="kpi-inprog" style="color:var(--blue2)">3</div>
+    <div class="kpi-sub">ongoing</div>
+  </div>
+  <div class="kpi rose">
+    <div class="kpi-label">To Do</div>
+    <div class="kpi-value" id="kpi-todo" style="color:var(--rose)">7</div>
+    <div class="kpi-sub">not started</div>
+  </div>
+  <div class="kpi amber">
+    <div class="kpi-label">Completion Rate</div>
+    <div class="kpi-value" id="kpi-pct" style="color:var(--amber)">38%</div>
+    <div class="kpi-sub">overall</div>
+  </div>
+</div>
+
+<!-- Vendor progress bars -->
+<div class="section-label">Overall completion by vendor</div>
+<div class="progress-section" style="margin-bottom:28px">
+  <div class="prog-row">
+    <span class="prog-name">Vendor A</span>
+    <div class="prog-track"><div class="prog-fill" style="width:50%;background:var(--va)"></div></div>
+    <span class="prog-pct" style="color:var(--va)">50%</span>
+  </div>
+  <div class="prog-row">
+    <span class="prog-name">Vendor B</span>
+    <div class="prog-track"><div class="prog-fill" style="width:50%;background:var(--vb)"></div></div>
+    <span class="prog-pct" style="color:var(--vb)">50%</span>
+  </div>
+  <div class="prog-row">
+    <span class="prog-name">Vendor C</span>
+    <div class="prog-track"><div class="prog-fill" style="width:25%;background:var(--vc)"></div></div>
+    <span class="prog-pct" style="color:var(--vc)">25%</span>
+  </div>
+  <div class="prog-row">
+    <span class="prog-name">Vendor D</span>
+    <div class="prog-track"><div class="prog-fill" style="width:25%;background:var(--vd)"></div></div>
+    <span class="prog-pct" style="color:var(--vd)">25%</span>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="section-label">Performance charts</div>
+<div class="charts-grid">
+
+  <div class="chart-card">
+    <div class="chart-title">Tasks completed by category</div>
+    <div class="chart-subtitle">Done tasks per evaluation area</div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--va)"></span>Vendor A</span>
+      <span><span class="dot" style="background:var(--vb)"></span>Vendor B</span>
+      <span><span class="dot" style="background:var(--vc)"></span>Vendor C</span>
+      <span><span class="dot" style="background:var(--vd)"></span>Vendor D</span>
+    </div>
+    <div class="chart-wrap" style="height:240px">
+      <canvas id="chart-cat" role="img" aria-label="Grouped bar chart showing tasks completed per category per vendor">Tasks completed by category for each vendor.</canvas>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Completion rate by vendor</div>
+    <div class="chart-subtitle">% of assigned tasks marked Done</div>
+    <div class="chart-wrap" style="height:240px">
+      <canvas id="chart-pct" role="img" aria-label="Horizontal bar chart of completion percentage per vendor">Completion rates: Vendor A 50%, Vendor B 50%, Vendor C 25%, Vendor D 25%.</canvas>
+    </div>
+  </div>
+
+  <div class="chart-card wide">
+    <div class="chart-title">Total tasks assigned vs completed</div>
+    <div class="chart-subtitle">Side-by-side comparison across all vendors</div>
+    <div class="legend">
+      <span><span class="dot" style="background:#C5D5EE"></span>Assigned</span>
+      <span><span class="dot" style="background:var(--teal)"></span>Completed</span>
+    </div>
+    <div class="chart-wrap" style="height:200px">
+      <canvas id="chart-compare" role="img" aria-label="Grouped bar chart comparing total assigned vs completed tasks per vendor">Assigned vs completed tasks for each vendor.</canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- Task table -->
+<div class="section-label">Task list</div>
+<div class="table-card">
+  <div class="table-toolbar">
+    <strong>All evaluation tasks</strong>
+    <div class="filter-row">
+      <select id="f-vendor" onchange="filterTable()">
+        <option value="">All vendors</option>
+        <option>Vendor A</option><option>Vendor B</option>
+        <option>Vendor C</option><option>Vendor D</option>
+      </select>
+      <select id="f-status" onchange="filterTable()">
+        <option value="">All statuses</option>
+        <option>Done</option><option>In Progress</option><option>To Do</option>
+      </select>
+      <select id="f-cat" onchange="filterTable()">
+        <option value="">All categories</option>
+        <option>Security</option><option>Integration</option><option>Usability</option>
+        <option>Support</option><option>Pricing</option><option>Performance</option>
+      </select>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Task</th><th>Vendor</th><th>Category</th>
+        <th>Due date</th><th>Status</th><th>Completed</th>
+      </tr>
+    </thead>
+    <tbody id="task-tbody"></tbody>
+  </table>
+  <div id="no-results">No tasks match your filters.</div>
+</div>
+
+<div class="footer">Vendor Evaluation Dashboard · Generated for Confluence embed · PMO 2026</div>
+
+<script>
+const TASKS = [
+  ["Security audit review",  "Vendor A","Security",    "20/05/2026","Done",        "18/05/2026"],
+  ["API integration test",   "Vendor A","Integration", "25/05/2026","In Progress", ""],
+  ["UI usability score",     "Vendor A","Usability",   "30/05/2026","Done",        "29/05/2026"],
+  ["SLA support review",     "Vendor A","Support",     "05/06/2026","To Do",       ""],
+  ["Security audit review",  "Vendor B","Security",    "22/05/2026","Done",        "21/05/2026"],
+  ["API integration test",   "Vendor B","Integration", "28/05/2026","Done",        "27/05/2026"],
+  ["UI usability score",     "Vendor B","Usability",   "01/06/2026","In Progress", ""],
+  ["Pricing negotiation",    "Vendor B","Pricing",     "10/06/2026","To Do",       ""],
+  ["Security audit review",  "Vendor C","Security",    "19/05/2026","Done",        "18/05/2026"],
+  ["Performance benchmark",  "Vendor C","Performance", "26/05/2026","In Progress", ""],
+  ["SLA support review",     "Vendor C","Support",     "31/05/2026","To Do",       ""],
+  ["Pricing negotiation",    "Vendor C","Pricing",     "08/06/2026","To Do",       ""],
+  ["Security audit review",  "Vendor D","Security",    "25/05/2026","Done",        "24/05/2026"],
+  ["API integration test",   "Vendor D","Integration", "02/06/2026","To Do",       ""],
+  ["Performance benchmark",  "Vendor D","Performance", "05/06/2026","To Do",       ""],
+  ["Pricing negotiation",    "Vendor D","Pricing",     "12/06/2026","To Do",       ""],
+];
+const VENDORS = ["Vendor A","Vendor B","Vendor C","Vendor D"];
+const CATS    = ["Security","Integration","Usability","Support","Pricing","Performance"];
+const V_COLORS = ["#1B5FBF","#0E9B72","#C9720F","#C23B5A"];
+const V_PILLS  = ["vp-a","vp-b","vp-c","vp-d"];
+
+function statusBadge(s) {
+  const map = {"Done":"b-done ✓","In Progress":"b-inprog ●","To Do":"b-todo ○"};
+  const cls  = {"Done":"b-done","In Progress":"b-inprog","To Do":"b-todo"}[s] || "b-todo";
+  return `<span class="badge ${cls}">${s}</span>`;
+}
+function vendorPill(v) {
+  const i = VENDORS.indexOf(v);
+  return `<span class="vendor-pill ${V_PILLS[i]||''}">${v}</span>`;
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById('task-tbody');
+  const none  = document.getElementById('no-results');
+  if (!data.length) { tbody.innerHTML=''; none.style.display='block'; return; }
+  none.style.display = 'none';
+  tbody.innerHTML = data.map(t => `<tr>
+    <td style="font-weight:500">${t[0]}</td>
+    <td>${vendorPill(t[1])}</td>
+    <td><span style="font-size:11px;color:var(--muted)">${t[2]}</span></td>
+    <td style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)">${t[3]}</td>
+    <td>${statusBadge(t[4])}</td>
+    <td style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)">${t[5]||'—'}</td>
+  </tr>`).join('');
+}
+
+function filterTable() {
+  const fv = document.getElementById('f-vendor').value;
+  const fs = document.getElementById('f-status').value;
+  const fc = document.getElementById('f-cat').value;
+  renderTable(TASKS.filter(t =>
+    (!fv || t[1]===fv) && (!fs || t[4]===fs) && (!fc || t[2]===fc)
+  ));
+}
+
+renderTable(TASKS);
+
+// ── Chart 1: Done by category ──────────────────────────────────────────────
+const doneByCat = VENDORS.map(v =>
+  CATS.map(c => TASKS.filter(t => t[1]===v && t[2]===c && t[4]==='Done').length)
+);
+new Chart(document.getElementById('chart-cat'), {
+  type: 'bar',
+  data: {
+    labels: CATS,
+    datasets: VENDORS.map((v,i) => ({
+      label: v,
+      data: doneByCat[i],
+      backgroundColor: V_COLORS[i] + 'CC',
+      borderColor: V_COLORS[i],
+      borderWidth: 1,
+      borderRadius: 4,
+    }))
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#EDF0F7' } }
+    }
+  }
+});
+
+// ── Chart 2: Completion % horizontal ──────────────────────────────────────
+const pcts = VENDORS.map(v => {
+  const total = TASKS.filter(t => t[1]===v).length;
+  const done  = TASKS.filter(t => t[1]===v && t[4]==='Done').length;
+  return total ? Math.round(done/total*100) : 0;
+});
+new Chart(document.getElementById('chart-pct'), {
+  type: 'bar',
+  data: {
+    labels: VENDORS,
+    datasets: [{
+      label: 'Completion %',
+      data: pcts,
+      backgroundColor: V_COLORS.map(c => c + 'CC'),
+      borderColor: V_COLORS,
+      borderWidth: 1,
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: ctx => `${ctx.parsed.x}%` } }
+    },
+    scales: {
+      x: { beginAtZero: true, max: 100, ticks: { callback: v => v+'%', font: { size: 11 } }, grid: { color: '#EDF0F7' } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+// ── Chart 3: Assigned vs Done ──────────────────────────────────────────────
+const totals = VENDORS.map(v => TASKS.filter(t => t[1]===v).length);
+const dones  = VENDORS.map(v => TASKS.filter(t => t[1]===v && t[4]==='Done').length);
+new Chart(document.getElementById('chart-compare'), {
+  type: 'bar',
+  data: {
+    labels: VENDORS,
+    datasets: [
+      { label: 'Assigned', data: totals, backgroundColor: '#C5D5EE', borderColor: '#8AAAD5', borderWidth: 1, borderRadius: 4 },
+      { label: 'Completed', data: dones, backgroundColor: '#0E9B7299', borderColor: '#0E9B72', borderWidth: 1, borderRadius: 4 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#EDF0F7' } }
+    }
+  }
+});
+</script>
+</body>
+</html>
